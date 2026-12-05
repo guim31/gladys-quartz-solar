@@ -1,61 +1,147 @@
-# Demo Devices Template
+# Quartz Solar
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+The production of your solar panels, forecast every 15 minutes for the next 48
+hours, to run the washing machine, the water heater or the pool pump when the
+sun is there.
 
-## What you get
+The forecast comes from
+[Quartz Solar](https://github.com/openclimatefix/open-source-quartz-solar-forecast),
+the open source solar forecast of
+[Open Climate Fix](https://openclimatefix.org), a **non-profit**: a
+machine-learning model trained on about 25,000 solar installations, fed with the
+weather forecast of Open-Meteo. Its public API is free and needs no account nor
+key. It comes **with no guarantee**: a forecast, not a measurement, and a free
+service that may change or stop.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+Developed without the hardware: feedback welcome. Not affiliated with Open
+Climate Fix.
+
+## Overview
+
+- One device per installation, **Quartz solar forecast**: the forecast power
+  now, the energy of today, of the rest of today and of tomorrow, the peak power
+  of today and its time.
+- A dashboard widget: the forecast curve of today (or today and tomorrow) of all
+  your installations together, with the energies and the peak.
+- A scene trigger: the forecast production goes above a threshold for at least a
+  given time.
+- A scene action: find the sunniest hours within a given time.
+
+The devices have the same features as the Forecast.Solar integration: add both
+to compare the two forecasts.
+
+## Requirements
+
+- Gladys Assistant 5.2.0 or later.
+- A house with its location in Gladys (**Settings > Houses**).
+- Internet access from the Gladys host.
+
+## Installation
+
+1. In Gladys, go to **Integrations → Install from GitHub**.
+2. Enter the address of the repository:
+   `https://github.com/guim31/gladys-quartz-solar`.
+3. Accept the access to the location of the houses: the forecast needs it.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+Up to three installations, one per group of panels with the same tilt and
+orientation (an east-west roof is two installations):
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+- **Peak power (kWp)**: the sum of the panels, `3.5` or `3,5`. Empty: the
+  installation is off.
+- **Tilt (°)**: 0 = flat, 90 = vertical. 35 by default.
+- **Orientation (°)**: the direction the panels face, from north: 90 = east,
+  180 = south, 270 = west.
+- **House**: where the panels are. Empty: the first house with a location.
 
-## Actions
+**Language of the feature names**: used when a device is added; the names do not
+change afterwards.
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+Then add the devices from the **Discovery** tab.
 
-## Scenes
+## The forecast device
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+| Feature                         | Unit | Meaning                                                |
+| ------------------------------- | ---- | ------------------------------------------------------ |
+| Forecast power now              | W    | The power forecast for the current quarter hour        |
+| Forecast energy today           | kWh  | The whole day, midnight to midnight                    |
+| Forecast energy rest of today   | kWh  | From now until midnight                                |
+| Forecast energy tomorrow        | kWh  | The whole of tomorrow                                  |
+| Forecast peak power today       | W    | The highest quarter hour of today                      |
+| Time of the forecast peak today | text | Its time (`10:15`), on the clock of Gladys; `-` at all |
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+The device is read-only. Its values follow the clock of Gladys: "today" begins
+at local midnight.
 
-## Dashboard
+## Dashboard widget
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+**Solar forecast**: the forecast power of today (or of today and tomorrow) as a
+curve in kW, the peak marked, with tiles for now, today, the rest of today and
+tomorrow, then the time of the peak and of the last read. Settings: the curve
+shown, and whether to show the tiles and the status lines. The widget adds up
+all the installations.
+
+## Scene trigger
+
+### Forecast solar production goes above a threshold
+
+All the installations together. Fires when a quarter hour begins in which the
+forecast power reaches the **threshold** (250 W to 5 kW), and stays above it at
+least the chosen **time** (15 minutes to 3 hours): enough to run a washing
+machine on the sun. Then silent until that run ends, even when a newer forecast
+extends it: once per sunny run.
+
+Variables: the forecast power now (W), the end of the run (`HH:MM`), its length
+in minutes and its energy (kWh).
+
+## Scene action
+
+### Find the sunniest forecast hours
+
+The window of the chosen **duration** (30 minutes to 6 hours), starting from now
+within the chosen **time** (6 to 36 hours), when all the installations together
+are forecast to produce the most. Outputs: whether it starts now, its start date
+and time, its end, its energy (kWh), its average power (W) and the minutes until
+it starts. Fails (red) when no sun is forecast in that time.
+
+## Scene examples
+
+- _Wash on the sun_: trigger "production above 1.5 kW for at least 2 hours",
+  action: turn on the washing machine plug.
+- _Plan the dishwasher_: every morning at 8:00, "find the sunniest 2 hours
+  within 12 hours", then wait until the start time returned and turn on the
+  plug.
+
+## Refresh and API usage
+
+- One request per installation an hour, the first one of the day from local
+  midnight so that today is whole; the past quarter hours keep the forecast made
+  for them.
+- The forecast is kept in the integration's volume: a restart neither loses
+  today nor asks again at once.
+- The coordinates sent are those of the house, **rounded to 0.01° (about 1
+  km)**.
+- After a failure: again after 5, 10, 20, 40 then 60 minutes, the last forecast
+  in use. The status turns red after 3 hours without an answer.
+- **Read the forecast now** (integration page) reads every installation at once
+  (at most once every 10 minutes).
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- _"No location"_: set the position of the house in **Settings > Houses**, or
+  pick a house that has one.
+- _"A peak power cannot be read"_: write it in kWp with digits only, `3.5` or
+  `3,5`.
+- _The Quartz Solar API does not answer_: the service is free and run by a
+  non-profit; the last forecast stays in use. `LOG_LEVEL=debug` shows every
+  request.
+
+## Limitations
+
+- A forecast with no guarantee, from a model trained mostly on British
+  installations: compare it with your inverter for a few days.
+- Shade, snow, an inverter that clips and battery storage are not modelled.
+- No country restriction, but the quality outside Europe is not documented.
+- The scene filters only compare equalities: the thresholds and durations are
+  fixed lists.

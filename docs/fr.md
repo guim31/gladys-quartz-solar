@@ -1,67 +1,153 @@
-# Template de démonstration
+# Quartz Solar
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+La production de vos panneaux solaires, prévue toutes les 15 minutes pour les 48
+prochaines heures, pour lancer le lave-linge, le chauffe-eau ou la pompe de la
+piscine quand le soleil est là.
 
-## Ce que vous obtenez
+La prévision vient de
+[Quartz Solar](https://github.com/openclimatefix/open-source-quartz-solar-forecast),
+la prévision solaire open source
+d'[Open Climate Fix](https://openclimatefix.org), une association **à but non
+lucratif** : un modèle d'apprentissage automatique entraîné sur environ 25 000
+installations solaires, nourri des prévisions météo d'Open-Meteo. Son API
+publique est gratuite, sans compte ni clé. Elle est fournie **sans garantie** :
+c'est une prévision, pas une mesure, et un service gratuit qui peut changer ou
+s'arrêter.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+Développée sans le matériel : vos retours sont les bienvenus. Sans lien avec
+Open Climate Fix.
+
+## Présentation
+
+- Un appareil par installation, **Prévision solaire Quartz** : la puissance
+  prévue maintenant, l'énergie d'aujourd'hui, du reste du jour et de demain, le
+  pic de puissance du jour et son heure.
+- Un widget de tableau de bord : la courbe prévue d'aujourd'hui (ou d'aujourd'hui
+  et demain) de toutes vos installations réunies, avec les énergies et le pic.
+- Un déclencheur de scène : la production prévue passe au-dessus d'un seuil
+  pendant au moins un temps donné.
+- Une action de scène : trouver les heures les plus ensoleillées dans un délai
+  donné.
+
+Les appareils ont les mêmes fonctionnalités que l'intégration Forecast.Solar :
+ajoutez les deux pour comparer les deux prévisions.
+
+## Prérequis
+
+- Gladys Assistant 5.2.0 ou plus récent.
+- Une maison avec sa position dans Gladys (**Paramètres > Maisons**).
+- Un accès à Internet depuis la machine de Gladys.
+
+## Installation
+
+1. Dans Gladys, allez dans **Intégrations → Installer depuis GitHub**.
+2. Saisissez l'adresse du dépôt :
+   `https://github.com/guim31/gladys-quartz-solar`.
+3. Acceptez l'accès à la position des maisons : la prévision en a besoin.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+Jusqu'à trois installations, une par groupe de panneaux de même inclinaison et
+orientation (un toit est-ouest en fait deux) :
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+- **Puissance crête (kWc)** : la somme des panneaux, `3,5` ou `3.5`. Vide :
+  l'installation est désactivée.
+- **Inclinaison (°)** : 0 = à plat, 90 = vertical. 35 par défaut.
+- **Orientation (°)** : la direction vers laquelle les panneaux sont tournés,
+  depuis le nord : 90 = est, 180 = sud, 270 = ouest.
+- **Maison** : où sont les panneaux. Vide : la première maison qui a une
+  position.
 
-## Actions
+**Langue des noms de fonctionnalités** : utilisée quand un appareil est ajouté ;
+les noms ne changent plus ensuite.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Ajoutez ensuite les appareils depuis l'onglet **Découverte**.
 
-## Scènes
+## L'appareil de prévision
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+| Fonctionnalité                     | Unité | Signification                                              |
+| ---------------------------------- | ----- | ---------------------------------------------------------- |
+| Puissance prévue maintenant        | W     | La puissance prévue pour le quart d'heure en cours         |
+| Énergie prévue aujourd'hui         | kWh   | Toute la journée, de minuit à minuit                       |
+| Énergie prévue reste du jour       | kWh   | De maintenant jusqu'à minuit                               |
+| Énergie prévue demain              | kWh   | Toute la journée de demain                                 |
+| Pic de puissance prévu aujourd'hui | W     | Le quart d'heure le plus fort de la journée                |
+| Heure du pic prévu aujourd'hui     | texte | Son heure (`10:15`), à l'heure de Gladys ; `-` sans soleil |
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+L'appareil est en lecture seule. Ses valeurs suivent l'horloge de Gladys :
+« aujourd'hui » commence à minuit, heure locale.
 
-## Tableau de bord
+## Widget du tableau de bord
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+**Prévision solaire** : la puissance prévue d'aujourd'hui (ou d'aujourd'hui et
+demain) en courbe, en kW, le pic marqué, avec des tuiles pour maintenant,
+aujourd'hui, le reste du jour et demain, puis l'heure du pic et de la dernière
+lecture. Réglages : la courbe affichée, et l'affichage des tuiles et des lignes
+d'état. Le widget additionne toutes les installations.
+
+## Déclencheur de scène
+
+### La production solaire prévue passe au-dessus d'un seuil
+
+Toutes installations confondues. Se déclenche quand commence un quart d'heure où
+la puissance prévue atteint le **seuil** (250 W à 5 kW) et y reste au moins le
+**temps** choisi (15 minutes à 3 heures) : de quoi faire tourner un lave-linge au
+soleil. Puis rien jusqu'à la fin de cette période, même si une prévision plus
+récente la prolonge : une fois par période ensoleillée.
+
+Variables : la puissance prévue maintenant (W), la fin de la période (`HH:MM`),
+sa durée en minutes et son énergie (kWh).
+
+## Action de scène
+
+### Trouver les heures prévues les plus ensoleillées
+
+La plage de la **durée** choisie (30 minutes à 6 heures), à partir de maintenant
+et dans le **délai** choisi (6 à 36 heures), où toutes les installations
+réunies doivent produire le plus. Sorties : si elle commence maintenant, sa date
+et son heure de début, sa fin, son énergie (kWh), sa puissance moyenne (W) et
+les minutes avant son début. Échoue (en rouge) si aucun soleil n'est prévu dans
+ce délai.
+
+## Exemples de scènes
+
+- _Laver au soleil_ : déclencheur « production au-dessus de 1,5 kW pendant au
+  moins 2 heures », action : allumer la prise du lave-linge.
+- _Programmer le lave-vaisselle_ : chaque matin à 8 h, « trouver les 2 heures
+  les plus ensoleillées dans les 12 prochaines heures », puis attendre l'heure de
+  début renvoyée et allumer la prise.
+
+## Rafraîchissement et usage de l'API
+
+- Une requête par installation et par heure, la première de la journée depuis
+  minuit (heure locale) pour que la journée soit complète ; les quarts d'heure
+  passés gardent la prévision faite pour eux.
+- La prévision est gardée dans le volume de l'intégration : un redémarrage ne
+  perd pas la journée et ne redemande pas tout de suite.
+- Les coordonnées envoyées sont celles de la maison, **arrondies à 0,01° (1 km
+  environ)**.
+- Après un échec : nouvel essai après 5, 10, 20, 40 puis 60 minutes, la dernière
+  prévision restant utilisée. L'état passe au rouge après 3 heures sans réponse.
+- **Lire la prévision maintenant** (page de l'intégration) lit toutes les
+  installations tout de suite (au plus une fois toutes les 10 minutes).
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- _« Aucune position »_ : renseignez la position de la maison dans
+  **Paramètres > Maisons**, ou choisissez une maison qui en a une.
+- _« Une puissance crête est illisible »_ : écrivez-la en kWc, avec des chiffres
+  seulement, `3,5` ou `3.5`.
+- _L'API Quartz Solar ne répond pas_ : le service est gratuit et tenu par une
+  association ; la dernière prévision reste utilisée. `LOG_LEVEL=debug` affiche
+  chaque requête.
+
+## Limites
+
+- Une prévision sans garantie, d'un modèle entraîné surtout sur des
+  installations britanniques : comparez-la quelques jours avec votre onduleur.
+- L'ombre, la neige, un onduleur qui écrête et le stockage sur batterie ne sont
+  pas modélisés.
+- Aucune restriction de pays, mais la qualité hors d'Europe n'est pas
+  documentée.
+- Les filtres de scène ne comparent que des égalités : seuils et durées sont des
+  listes fixes.

@@ -30,6 +30,15 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration stores in its `/data` volume the forecasts it read
+(`forecasts.json`, with the rounded coordinates and the settings of each
+installation) and the scene events already fired (`scene-events.json`). It
+holds no secret: the Quartz Solar API needs no account nor key. It reads the
+location of the houses of Gladys (`location: true`) and sends it to
+`open.quartz.solar` over HTTPS, rounded to 0.01° (about 1 km), with the peak
+power, tilt and orientation of each installation; nothing else leaves the
+container. No port is opened.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the Quartz Solar API of Open Climate Fix.

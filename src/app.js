@@ -156,11 +156,17 @@ export function createApp(gladys, options = {}) {
   /** The total of the located installations, or null without any installation. */
   function total() {
     const located = [...forecasts.values()].filter((forecast) => forecast.site !== null);
-    // An installation without any forecast yet would lower the total.
-    if (located.length === 0 || located.some((forecast) => forecast.slots().length === 0)) {
+    // An installation without any forecast yet would lower the total: wait
+    // for it, unless the API refuses it or fails for hours (the status is red
+    // then), so the others keep their scenes.
+    const known = located.filter((forecast) => forecast.slots().length > 0);
+    const waiting = located.some(
+      (forecast) => forecast.slots().length === 0 && !forecast.givenUp(),
+    );
+    if (known.length === 0 || waiting) {
       return null;
     }
-    return summarize(sumSlots(located.map((forecast) => forecast.slots())), now(), timeZone);
+    return summarize(sumSlots(known.map((forecast) => forecast.slots())), now(), timeZone);
   }
 
   /** The oldest last read among the located installations. */

@@ -18,6 +18,7 @@ import { TEXT } from '../src/i18n.js';
 import {
   createFakeApi,
   createWorld,
+  FIXTURES,
   HOUSE,
   last,
   runMinutes,
@@ -364,4 +365,24 @@ test('the widget says when no house has a location', async () => {
   const world = await createWorld({ houses: [] });
   const ack = await world.gladys.fake.widgetGet('forecast', { language: 'fr' });
   assert.equal(ack.data.content.components[0].text, TEXT.noLocation.fr);
+});
+
+test('an installation the API refuses does not block the scenes of the others', async () => {
+  const config = { ...SOUTH, capacity_2: '2', tilt_2: 20, orientation_2: 90 };
+  const world = await createWorld({
+    config,
+    prepare: (api) => {
+      const fetch = api.fetch;
+      api.fetch = async (url, init) =>
+        JSON.parse(init.body).site.orientation === 90
+          ? Response.json(FIXTURES.refused, { status: 422 })
+          : fetch(url, init);
+    },
+  });
+  const ack = await world.gladys.fake.sceneAction('find_sunniest_window', {
+    hours: '2',
+    within: '12',
+  });
+  assert.equal(ack.success, true, ack.error?.en);
+  assert.equal(world.gladys.fake.connectionStatus.connected, false);
 });

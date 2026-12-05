@@ -64,6 +64,7 @@ export function createForecast({
   let lastSuccessAt = null;
   let lastAttemptAt = null;
   let failures = 0;
+  let rejected = false;
 
   function prune() {
     const limit = now() - KEEP_PAST_MS;
@@ -107,6 +108,11 @@ export function createForecast({
     /** Failing for long enough to say so (a blip stays green). */
     outage() {
       return failures > 0 && (lastSuccessAt === null || now() - lastSuccessAt >= OUTAGE_MS);
+    },
+
+    /** Given up for now: refused by the API, or failing for hours. */
+    givenUp() {
+      return failures > 0 && (rejected || this.outage());
     },
 
     /** Today's first quarter hour is known: the next read starts now. */
@@ -162,9 +168,11 @@ export function createForecast({
         lastSuccessAt = now();
         updatedAt = now();
         failures = 0;
+        rejected = false;
         return { count: slots.length, from };
       } catch (err) {
         failures += 1;
+        rejected = err?.code === 'rejected';
         throw err;
       }
     },

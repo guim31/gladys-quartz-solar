@@ -104,9 +104,15 @@ test('an outage: unreachable host, server error, timeout', async () => {
     code: 'http',
     message: 'HTTP 502',
   });
+  // AbortSignal.timeout does not keep the event loop alive (Node 22 ends the
+  // test while it waits): a referenced timer does, until the abort.
   const slow = async (url, init) =>
     new Promise((resolve, reject) => {
-      init.signal.addEventListener('abort', () => reject(init.signal.reason));
+      const alive = setTimeout(() => {}, 5000);
+      init.signal.addEventListener('abort', () => {
+        clearTimeout(alive);
+        reject(init.signal.reason);
+      });
     });
   await assert.rejects(fetchForecast(SITE, FROM, { fetch: slow, timeoutMs: 20 }), {
     code: 'timeout',

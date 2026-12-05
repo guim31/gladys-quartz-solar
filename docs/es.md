@@ -92,7 +92,10 @@ Todas las instalaciones juntas. Se dispara cuando empieza un cuarto de hora en
 el que la potencia prevista alcanza el **umbral** (250 W a 5 kW) y se mantiene
 por encima al menos el **tiempo** elegido (15 minutos a 3 horas): suficiente
 para poner una lavadora con el sol. Después, nada hasta el final de ese periodo,
-aunque una previsión más reciente lo prolongue: una vez por periodo soleado.
+aunque una previsión más reciente lo prolongue: una vez por periodo soleado. Un solo cuarto de hora por debajo del
+umbral entre dos por encima no corta el periodo. Si Gladys arranca más de 10
+minutos después del inicio de un cuarto de hora, ese no dispara nada, el
+siguiente sí.
 
 Variables: la potencia prevista ahora (W), el final del periodo (`HH:MM`), su
 duración en minutos y su energía (kWh).

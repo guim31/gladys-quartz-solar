@@ -93,7 +93,9 @@ prognostizierte Leistung die **Schwelle** (250 W bis 5 kW) erreicht und
 mindestens die gewählte **Zeit** (15 Minuten bis 3 Stunden) darüber bleibt:
 genug, um eine Waschmaschine mit Sonne laufen zu lassen. Danach still bis zum
 Ende dieser Phase, auch wenn eine neuere Prognose sie verlängert: einmal pro
-sonniger Phase.
+sonniger Phase. Eine einzelne Viertelstunde unter der Schwelle zwischen zwei
+darüber beendet die Phase nicht. Startet Gladys mehr als 10 Minuten nach Beginn
+einer Viertelstunde, löst diese nichts aus, die nächste schon.
 
 Variablen: die prognostizierte Leistung jetzt (W), das Ende der Phase (`HH:MM`),
 ihre Dauer in Minuten und ihre Energie (kWh).

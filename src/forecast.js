@@ -20,6 +20,7 @@ import { startOfDay } from './time.js';
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 export const REFRESH_MS = HOUR;
+const NEW_DAY_RETRY_MS = 15 * MINUTE;
 const FAILURE_BACKOFF_MS = [5, 10, 20, 40, 60].map((minutes) => minutes * MINUTE);
 /** Failed reads only turn the status red once the last success is this old. */
 export const OUTAGE_MS = 3 * HOUR;
@@ -126,7 +127,8 @@ export function createForecast({
         const wait = FAILURE_BACKOFF_MS[Math.min(failures, FAILURE_BACKOFF_MS.length) - 1];
         return elapsed >= wait ? `retry after ${failures} failure(s)` : null;
       }
-      if (!this.todayKnown()) {
+      // An answer that misses midnight must not make every minute ask again.
+      if (!this.todayKnown() && elapsed >= NEW_DAY_RETRY_MS) {
         return 'new day';
       }
       return elapsed >= REFRESH_MS ? 'hourly' : null;

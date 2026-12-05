@@ -100,7 +100,10 @@ export function summarize(slots, at, timeZone) {
 }
 
 /**
- * The run of consecutive slots from `index` whose power reaches `kw`.
+ * The run of consecutive slots from `index` whose power reaches `kw`. A
+ * single quarter hour under it between two above (a passing cloud, a model
+ * hovering at the threshold) does not end the run: a scene must not start
+ * the washing machine twice for one sunny afternoon.
  * @param {Array<{ start: number, kw: number }>} slots sorted
  * @param {number} index
  * @param {number} kw
@@ -111,12 +114,17 @@ export function runFrom(slots, index, kw) {
   if (!slots[index] || slots[index].kw < kw) {
     return null;
   }
-  while (
-    slots[last + 1] &&
-    slots[last + 1].kw >= kw &&
-    slots[last + 1].start === slots[last].start + SLOT_MS
-  ) {
-    last += 1;
+  const next = (i) =>
+    slots[i + 1] && slots[i + 1].start === slots[i].start + SLOT_MS ? slots[i + 1] : null;
+  for (;;) {
+    const one = next(last);
+    if (one && one.kw >= kw) {
+      last += 1;
+    } else if (one && next(last + 1) && next(last + 1).kw >= kw) {
+      last += 2;
+    } else {
+      break;
+    }
   }
   const end = slots[last].start + SLOT_MS;
   return {

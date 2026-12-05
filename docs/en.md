@@ -62,14 +62,14 @@ Then add the devices from the **Discovery** tab.
 
 ## The forecast device
 
-| Feature                         | Unit | Meaning                                                |
-| ------------------------------- | ---- | ------------------------------------------------------ |
-| Forecast power now              | W    | The power forecast for the current quarter hour        |
-| Forecast energy today           | kWh  | The whole day, midnight to midnight                    |
-| Forecast energy rest of today   | kWh  | From now until midnight                                |
-| Forecast energy tomorrow        | kWh  | The whole of tomorrow                                  |
-| Forecast peak power today       | W    | The highest quarter hour of today                      |
-| Time of the forecast peak today | text | Its time (`10:15`), on the clock of Gladys; `-` at all |
+| Feature                         | Unit | Meaning                                                     |
+| ------------------------------- | ---- | ----------------------------------------------------------- |
+| Forecast power now              | W    | The power forecast for the current quarter hour             |
+| Forecast energy today           | kWh  | The whole day, midnight to midnight                         |
+| Forecast energy rest of today   | kWh  | From now until midnight                                     |
+| Forecast energy tomorrow        | kWh  | The whole of tomorrow                                       |
+| Forecast peak power today       | W    | The highest quarter hour of today                           |
+| Time of the forecast peak today | text | Its time (`10:15`), on the clock of Gladys; `-` without sun |
 
 The device is read-only. Its values follow the clock of Gladys: "today" begins
 at local midnight.
@@ -90,7 +90,9 @@ All the installations together. Fires when a quarter hour begins in which the
 forecast power reaches the **threshold** (250 W to 5 kW), and stays above it at
 least the chosen **time** (15 minutes to 3 hours): enough to run a washing
 machine on the sun. Then silent until that run ends, even when a newer forecast
-extends it: once per sunny run.
+extends it: once per sunny run. A single quarter hour under the threshold between
+two above does not end the run. Gladys started more than 10 minutes into a
+quarter hour: that quarter hour fires nothing, the next one does.
 
 Variables: the forecast power now (W), the end of the run (`HH:MM`), its length
 in minutes and its energy (kWh).

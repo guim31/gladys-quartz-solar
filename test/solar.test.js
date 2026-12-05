@@ -166,3 +166,10 @@ test('the configuration: decimal peak powers, empty slots, angles in range', () 
   assert.deepEqual(config.invalid, [3]);
   assert.deepEqual(normalizeConfig(null).installations, []);
 });
+
+test('one quarter hour under the threshold does not split a run, two do', () => {
+  const start = Date.parse('2026-06-01T08:00:00Z');
+  const slots = [1, 1, 0.2, 1, 1, 0.2, 0.2, 1].map((kw, i) => ({ start: start + i * SLOT_MS, kw }));
+  assert.equal(runFrom(slots, 0, 0.5).minutes, 75);
+  assert.equal(runFrom(slots, 7, 0.5).minutes, 15);
+});

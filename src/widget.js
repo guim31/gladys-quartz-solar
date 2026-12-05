@@ -35,10 +35,17 @@ function ttlSeconds(at) {
  * @param {ReturnType<typeof import('./solar.js').summarize> | null} options.total
  *   all the installations; null when none is configured
  * @param {number | null} options.updatedAt the oldest last read of the installations
+ * @param {boolean} [options.located] an installation has a location
  * @param {string} options.language the user's language, sent by the core
  * @param {Record<string, unknown>} [options.settings] the widget's settings
  */
-export function buildForecastContent({ total, updatedAt, language: raw, settings = {} }) {
+export function buildForecastContent({
+  total,
+  updatedAt,
+  located = true,
+  language: raw,
+  settings = {},
+}) {
   const language = LANGUAGES.includes(raw) ? raw : 'en';
   const t = (text) => pick(text, language);
   const days = WIDGET_DAYS.includes(String(settings.days))
@@ -57,7 +64,9 @@ export function buildForecastContent({ total, updatedAt, language: raw, settings
   if (shown.length === 0) {
     return {
       ttl_seconds: 120,
-      components: [{ type: 'text', variant: 'body', text: t(TEXT.noForecast) }],
+      components: [
+        { type: 'text', variant: 'body', text: t(located ? TEXT.noForecast : TEXT.noLocation) },
+      ],
     };
   }
   const { timeZone } = total;

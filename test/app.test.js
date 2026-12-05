@@ -6,7 +6,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
@@ -314,4 +314,54 @@ test("the core's onPoll runs a cycle only when the timer missed one", async () =
   world.clock.advance(HOUR);
   await world.gladys.fake.poll(device);
   assert.ok(world.gladys.fake.states.length > states);
+});
+
+test('an answer that misses midnight is not asked again every minute', async () => {
+  const world = await createWorld({
+    prepare: (api) => {
+      const fetch = api.fetch;
+      // The API drops the first quarter hour asked.
+      api.fetch = async (url, init) => {
+        const response = await fetch(url, init);
+        const body = await response.json();
+        const [first] = Object.keys(body.predictions.power_kw);
+        delete body.predictions.power_kw[first];
+        return Response.json(body);
+      };
+    },
+  });
+  await runMinutes(world, 60);
+  assert.ok(world.api.requests.length <= 5, `${world.api.requests.length} requests`);
+});
+
+test('a forced read failing on one installation still saves and publishes the others', async () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'gladys-quartz-solar-'));
+  const config = { ...SOUTH, capacity_2: '2', tilt_2: 20, orientation_2: 90 };
+  let eastDown = false;
+  const world = await createWorld({
+    config,
+    dataDir,
+    prepare: (api) => {
+      const fetch = api.fetch;
+      api.fetch = async (url, init) => {
+        if (eastDown && JSON.parse(init.body).site.orientation === 90) {
+          throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
+        }
+        return fetch(url, init);
+      };
+    },
+  });
+  world.clock.advance(20 * MINUTE);
+  eastDown = true;
+  const ack = await world.gladys.fake.action('refresh');
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /ECONNRESET/);
+  const saved = JSON.parse(readFileSync(join(dataDir, 'forecasts.json'), 'utf8'));
+  assert.equal(saved.forecasts['1'].updated_at, world.clock.now(), 'installation 1 saved');
+});
+
+test('the widget says when no house has a location', async () => {
+  const world = await createWorld({ houses: [] });
+  const ack = await world.gladys.fake.widgetGet('forecast', { language: 'fr' });
+  assert.equal(ack.data.content.components[0].text, TEXT.noLocation.fr);
 });

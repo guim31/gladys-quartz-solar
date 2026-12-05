@@ -26,7 +26,7 @@ export const ACTION_WITHIN = ['6', '12', '24', '36'];
 /**
  * @param {ReturnType<typeof import('./solar.js').summarize>} total
  * @param {Record<string, unknown>} [fields]
- * @returns {{ invalid: string } | { none: true } | { outputs: object }}
+ * @returns {{ invalid: string } | { stale: true } | { none: true } | { outputs: object }}
  */
 export function findSunniestWindow(total, fields = {}) {
   const hours = String(fields.hours ?? '');
@@ -36,6 +36,11 @@ export function findSunniestWindow(total, fields = {}) {
   }
   if (!ACTION_WITHIN.includes(within)) {
     return { invalid: 'within' };
+  }
+  // A forecast that stops before the horizon (the API down for a day) cannot
+  // say the best window is not after its end.
+  if (total.lastEnd === null || total.lastEnd < total.at + Number(within) * HOUR) {
+    return { stale: true };
   }
   const from = Math.floor(total.at / SLOT_MS) * SLOT_MS;
   const count = Math.round((Number(hours) * HOUR) / SLOT_MS);

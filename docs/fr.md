@@ -93,7 +93,10 @@ Toutes installations confondues. Se déclenche quand commence un quart d'heure o
 la puissance prévue atteint le **seuil** (250 W à 5 kW) et y reste au moins le
 **temps** choisi (15 minutes à 3 heures) : de quoi faire tourner un lave-linge au
 soleil. Puis rien jusqu'à la fin de cette période, même si une prévision plus
-récente la prolonge : une fois par période ensoleillée.
+récente la prolonge : une fois par période ensoleillée. Un seul quart d'heure sous
+le seuil entre deux au-dessus ne coupe pas la période. Gladys démarrée plus de 10
+minutes après le début d'un quart d'heure : celui-ci ne déclenche rien, le
+suivant si.
 
 Variables : la puissance prévue maintenant (W), la fin de la période (`HH:MM`),
 sa durée en minutes et son énergie (kWh).

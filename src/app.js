@@ -156,7 +156,8 @@ export function createApp(gladys, options = {}) {
   /** The total of the located installations, or null without any installation. */
   function total() {
     const located = [...forecasts.values()].filter((forecast) => forecast.site !== null);
-    if (located.length === 0) {
+    // An installation without any forecast yet would lower the total.
+    if (located.length === 0 || located.some((forecast) => forecast.slots().length === 0)) {
       return null;
     }
     return summarize(sumSlots(located.map((forecast) => forecast.slots())), now(), timeZone);
@@ -295,6 +296,9 @@ export function createApp(gladys, options = {}) {
       applyConfig();
     }
     let read = false;
+    // A forced read that fails is reported once the cycle is over: the other
+    // installations are still read, saved and published.
+    let failure = null;
     for (const forecast of forecasts.values()) {
       const forced =
         forceRefresh &&
@@ -302,21 +306,28 @@ export function createApp(gladys, options = {}) {
         (forecast.lastSuccessAt === null || now() - forecast.lastSuccessAt >= FORCED_READ_MIN_MS);
       const reason = forced ? 'asked by the user' : forecast.dueReason();
       if (reason) {
-        read = (await refresh(forecast, reason, { rethrow: forced })) || read;
+        try {
+          read = (await refresh(forecast, reason, { rethrow: forced })) || read;
+        } catch (err) {
+          failure ??= err;
+        }
       }
     }
     if (read) {
       await store.save([...forecasts.values()]);
       refreshWidget();
     }
-    if (gladys.connected === false) {
+    if (gladys.connected !== false) {
+      await updateStatus();
+      await publishStates();
+      if (events) {
+        await fireSceneEvents();
+      }
+    } else {
       logger.debug('Gladys unreachable: nothing published');
-      return;
     }
-    await updateStatus();
-    await publishStates();
-    if (events) {
-      await fireSceneEvents();
+    if (failure) {
+      throw failure;
     }
   }
 
@@ -440,6 +451,10 @@ export function createApp(gladys, options = {}) {
     if (result.invalid) {
       throw new ActionFailure(MESSAGES.invalidField(result.invalid));
     }
+    if (result.stale) {
+      logger.info(`Scene action ${SCENE_ACTION.SUNNIEST_WINDOW} -> forecast too short`);
+      throw new ActionFailure(MESSAGES.noForecastForScene);
+    }
     if (result.none) {
       logger.info(`Scene action ${SCENE_ACTION.SUNNIEST_WINDOW} -> no sun forecast`);
       throw new ActionFailure(MESSAGES.noSun(String(fields?.within)));
@@ -454,6 +469,7 @@ export function createApp(gladys, options = {}) {
   gladys.onWidgetGet(WIDGET.FORECAST, async ({ language, settings }) =>
     buildForecastContent({
       total: config.installations.length === 0 ? null : (total() ?? emptyTotal()),
+      located: [...forecasts.values()].some((forecast) => forecast.site !== null),
       updatedAt: updatedAt(),
       language,
       settings,

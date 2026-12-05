@@ -16,8 +16,9 @@ its only runtime dependency. It started from the official JavaScript template.
 ```bash
 npm install
 npm test                                  # node --test, the built-in runner
-node --test test/devices.test.js          # one file
-node --test --test-name-pattern "plug"    # tests whose name matches
+node --test test/app.test.js              # one file
+node --test --test-name-pattern "trigger" # tests whose name matches
+QUARTZ_LIVE=1 node --test test/live.test.js # against the real API
 npm run lint                              # ESLint
 npm run format:check                      # Prettier, as the CI runs it
 npm run format                            # Prettier, fix in place
@@ -31,16 +32,22 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only: createApp() then connect()
+src/app.js                        every SDK handler + the minute cycle (refresh, states, trigger)
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
+src/quartz.js                     the Quartz Solar API client (request, parsing, errors)
+src/forecast.js                   one installation: refresh policy, merged quarter hours
+src/store.js                      the forecasts kept in /data/forecasts.json
+src/solar.js                      pure computations: energies, peak, runs, sunniest window
+src/device.js                     one device per installation slot, its states
+src/triggers.js, src/ledger.js    the scene trigger, and what it already fired (/data)
+src/scenes.js                     the scene action (find_sunniest_window)
+src/widget.js                     the dashboard widget
+src/i18n.js, src/time.js          texts in four languages, the clock of Gladys
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/                             node --test, against the SDK's fake Gladys and a fake API
+test/live.test.js                 the real API, only with QUARTZ_LIVE=1
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -58,7 +65,7 @@ test/                             node --test, against the SDK's fake Gladys (in
   one, `0`/`0` for a feature without a range (text, image...). A missing one
   can pass the publication on a core that does not check it, then fail when
   the user clicks "Add" (HTTP 422 `t_device_feature.min cannot be null`). The
-  SDK's fake Gladys refuses it on publication, and `test/devices.test.js`
+  SDK's fake Gladys refuses it on publication, and `test/gladys-rules.test.js`
   checks them.
 - **The container rootfs is read-only.** Write only under `/data`, the one
   writable volume. Never log tokens, passwords or API keys.
@@ -259,3 +266,27 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Quartz Solar (cette intégration)
+
+- **API** : `POST https://open.quartz.solar/forecast/` (FastAPI, OpenAPI sur `/openapi.json`), sans clé.
+  Corps `{ site: { latitude, longitude, capacity_kwp, tilt, orientation }, timestamp }` ; `tilt` 0–90 (35 par
+  défaut), `orientation` 0–360 depuis le nord (180 = sud), `capacity_kwp` ≥ 0. Réponse
+  `{ timestamp, predictions: { power_kw: { "<ISO sans zone>": kW } } }` : **192 valeurs, une par quart
+  d'heure sur 48 h** à partir de `timestamp`, horodatages **UTC sans `Z`**. Sans `timestamp`, la série part
+  de l'instant de la requête, à la seconde près (d'où le recalage au quart d'heure dans `parseForecast`).
+  Une erreur de champ répond **422** avec la liste Pydantic `detail[].loc` : on ne journalise que les noms de
+  champs. Réponse en 0,2 à 0,5 s le 05/12/2026.
+- **Un `timestamp` passé est accepté** (minuit local, la veille) et donne une prévision presque identique à
+  celle du moment, mais pas tout à fait (écarts jusqu'à 25 % l'après-midi) : la première requête du jour part
+  de minuit local pour que « aujourd'hui » (énergie, pic) soit complet, les suivantes du quart d'heure
+  courant, et les quarts d'heure passés gardent la dernière prévision faite pour eux.
+- **Quota** : aucun publié ; une requête par heure et par installation, 10 min au moins entre deux lectures
+  forcées (action « Lire maintenant »).
+- **Position** : `location: true` et `getHouses()`, une maison par installation (`source: "houses"`, Gladys
+  ≥ 5.2.0) ; coordonnées arrondies à 0,01° avant envoi, jamais journalisées (test dans `logs.test.js`).
+- **Jour** : celui de l'horloge de Gladys (`TZ`), calculé dans `src/time.js` (`startOfDay`) ; un jour de
+  25 h dépasse les 48 h d'une requête faite à minuit d'une heure de nuit, tolérée.
+- Le déclencheur porte sur la **somme** des installations ; une fois parti, il se tait jusqu'à la fin de la
+  période annoncée, prolongée tant que la nouvelle prévision la prolonge (`ledger.silent` compare au début
+  du quart d'heure, bornes incluses).

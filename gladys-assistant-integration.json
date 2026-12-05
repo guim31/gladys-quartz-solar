@@ -1,177 +1,925 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Quartz Solar",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Open source solar production forecast by Open Climate Fix, 48 hours ahead, free and without key.",
+    "fr": "Prévision open source de production solaire d'Open Climate Fix, 48 h à l'avance, gratuite, sans clé.",
+    "de": "Open-Source-Prognose der Solarproduktion von Open Climate Fix, 48 h voraus, gratis, ohne Schlüssel.",
+    "es": "Previsión open source de producción solar de Open Climate Fix, 48 h antes, gratuita y sin clave."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-quartz-solar:1.0.0",
+  "gladys_version": ">=5.2.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-quartz-solar/main/cover.png",
+  "categories": ["energy"],
+  "transports": ["cloud"],
+  "location": true,
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Quartz Solar forecast",
+        "fr": "Prévision Quartz Solar",
+        "de": "Quartz-Solar-Prognose",
+        "es": "Previsión Quartz Solar"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Quartz Solar is the open source solar forecast of Open Climate Fix, a non-profit: the production of your panels every 15 minutes for 48 hours, free and without account, with no guarantee. Enter up to three installations below; the location is the one of a house of Gladys (rounded to about 1 km). One request an hour per installation. Add the devices from the Discovery tab and the widget from the dashboard. Not affiliated with Open Climate Fix.",
+        "fr": "Quartz Solar est la prévision solaire open source d'Open Climate Fix, une association à but non lucratif : la production de vos panneaux toutes les 15 minutes sur 48 heures, gratuite et sans compte, sans garantie. Saisissez jusqu'à trois installations ci-dessous ; la position est celle d'une maison de Gladys (arrondie à 1 km environ). Une requête par heure et par installation. Ajoutez les appareils depuis l'onglet Découverte et le widget depuis le tableau de bord. Sans lien avec Open Climate Fix.",
+        "de": "Quartz Solar ist die Open-Source-Solarprognose von Open Climate Fix, einer gemeinnützigen Organisation: die Produktion deiner Module alle 15 Minuten für 48 Stunden, kostenlos und ohne Konto, ohne Gewähr. Gib unten bis zu drei Anlagen ein; der Standort ist der eines Hauses in Gladys (auf etwa 1 km gerundet). Eine Anfrage pro Stunde und Anlage. Füge die Geräte über den Tab „Entdecken“ hinzu und das Widget über das Dashboard. Nicht mit Open Climate Fix verbunden.",
+        "es": "Quartz Solar es la previsión solar de código abierto de Open Climate Fix, una organización sin ánimo de lucro: la producción de sus paneles cada 15 minutos durante 48 horas, gratuita y sin cuenta, sin garantía. Introduzca hasta tres instalaciones abajo; la ubicación es la de una casa de Gladys (redondeada a 1 km aproximadamente). Una petición por hora y por instalación. Añada los dispositivos desde la pestaña Descubrir y el widget desde el panel. Sin relación con Open Climate Fix."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-quartz-solar/blob/main/docs/en.md",
+          "label": {
+            "en": "Documentation",
+            "fr": "Documentation",
+            "de": "Dokumentation",
+            "es": "Documentación"
+          }
+        },
+        {
+          "url": "https://github.com/openclimatefix/open-source-quartz-solar-forecast",
+          "label": {
+            "en": "The Quartz Solar model",
+            "fr": "Le modèle Quartz Solar",
+            "de": "Das Quartz-Solar-Modell",
+            "es": "El modelo Quartz Solar"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "installation_1",
+      "type": "section",
+      "label": {
+        "en": "Installation 1",
+        "fr": "Installation 1",
+        "de": "Anlage 1",
+        "es": "Instalación 1"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
+      "description": {
+        "en": "One installation per group of panels with the same tilt and orientation (an east-west roof is two).",
+        "fr": "Une installation par groupe de panneaux de même inclinaison et orientation (un toit est-ouest en fait deux).",
+        "de": "Eine Anlage pro Modulgruppe mit gleicher Neigung und Ausrichtung (ein Ost-West-Dach sind zwei).",
+        "es": "Una instalación por grupo de paneles con la misma inclinación y orientación (un tejado este-oeste son dos)."
+      }
+    },
+    {
+      "key": "capacity_1",
+      "type": "string",
+      "label": {
+        "en": "Peak power (kWp)",
+        "fr": "Puissance crête (kWc)",
+        "de": "Spitzenleistung (kWp)",
+        "es": "Potencia pico (kWp)"
+      },
+      "description": {
+        "en": "Of the panels, in kWp: 3.5 or 3,5.",
+        "fr": "Des panneaux, en kWc : 3,5 ou 3.5.",
+        "de": "Der Module, in kWp: 3,5 oder 3.5.",
+        "es": "De los paneles, en kWp: 3,5 o 3.5."
+      },
+      "placeholder": {
+        "en": "3.5",
+        "fr": "3,5",
+        "de": "3,5",
+        "es": "3,5"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "tilt_1",
+      "type": "number",
+      "label": {
+        "en": "Tilt (°)",
+        "fr": "Inclinaison (°)",
+        "de": "Neigung (°)",
+        "es": "Inclinación (°)"
+      },
+      "description": {
+        "en": "0 = flat, 90 = vertical.",
+        "fr": "0 = à plat, 90 = vertical.",
+        "de": "0 = flach, 90 = senkrecht.",
+        "es": "0 = plano, 90 = vertical."
+      },
+      "required": false,
+      "default": 35,
+      "min": 0,
       "max": 90
     },
     {
-      "key": "longitude",
+      "key": "orientation_1",
       "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "label": {
+        "en": "Orientation (°)",
+        "fr": "Orientation (°)",
+        "de": "Ausrichtung (°)",
+        "es": "Orientación (°)"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Direction the panels face, from north: 90 = east, 180 = south, 270 = west.",
+        "fr": "Direction vers laquelle les panneaux sont tournés, depuis le nord : 90 = est, 180 = sud, 270 = ouest.",
+        "de": "Richtung, in die die Module zeigen, ab Norden: 90 = Osten, 180 = Süden, 270 = Westen.",
+        "es": "Dirección hacia la que miran los paneles, desde el norte: 90 = este, 180 = sur, 270 = oeste."
+      },
+      "required": false,
+      "default": 180,
+      "min": 0,
+      "max": 360
     },
     {
-      "key": "unit",
+      "key": "house_1",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "source": "houses",
+      "label": {
+        "en": "House",
+        "fr": "Maison",
+        "de": "Haus",
+        "es": "Casa"
+      },
+      "description": {
+        "en": "Where the panels are. Empty: the first house with a location.",
+        "fr": "Où sont les panneaux. Vide : la première maison qui a une position.",
+        "de": "Wo die Module sind. Leer: das erste Haus mit Standort.",
+        "es": "Dónde están los paneles. Vacío: la primera casa con ubicación."
+      },
+      "required": false
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "installation_2",
+      "type": "section",
+      "label": {
+        "en": "Installation 2",
+        "fr": "Installation 2",
+        "de": "Anlage 2",
+        "es": "Instalación 2"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Leave the peak power empty to switch this installation off.",
+        "fr": "Laissez la puissance crête vide pour désactiver cette installation.",
+        "de": "Lass die Spitzenleistung leer, um diese Anlage abzuschalten.",
+        "es": "Deje la potencia pico vacía para desactivar esta instalación."
+      }
+    },
+    {
+      "key": "capacity_2",
+      "type": "string",
+      "label": {
+        "en": "Peak power (kWp)",
+        "fr": "Puissance crête (kWc)",
+        "de": "Spitzenleistung (kWp)",
+        "es": "Potencia pico (kWp)"
+      },
+      "description": {
+        "en": "Of the panels, in kWp: 3.5 or 3,5.",
+        "fr": "Des panneaux, en kWc : 3,5 ou 3.5.",
+        "de": "Der Module, in kWp: 3,5 oder 3.5.",
+        "es": "De los paneles, en kWp: 3,5 o 3.5."
+      },
+      "placeholder": {
+        "en": "3.5",
+        "fr": "3,5",
+        "de": "3,5",
+        "es": "3,5"
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": ""
+    },
+    {
+      "key": "tilt_2",
+      "type": "number",
+      "label": {
+        "en": "Tilt (°)",
+        "fr": "Inclinaison (°)",
+        "de": "Neigung (°)",
+        "es": "Inclinación (°)"
+      },
+      "description": {
+        "en": "0 = flat, 90 = vertical.",
+        "fr": "0 = à plat, 90 = vertical.",
+        "de": "0 = flach, 90 = senkrecht.",
+        "es": "0 = plano, 90 = vertical."
+      },
+      "required": false,
+      "default": 35,
+      "min": 0,
+      "max": 90
+    },
+    {
+      "key": "orientation_2",
+      "type": "number",
+      "label": {
+        "en": "Orientation (°)",
+        "fr": "Orientation (°)",
+        "de": "Ausrichtung (°)",
+        "es": "Orientación (°)"
+      },
+      "description": {
+        "en": "Direction the panels face, from north: 90 = east, 180 = south, 270 = west.",
+        "fr": "Direction vers laquelle les panneaux sont tournés, depuis le nord : 90 = est, 180 = sud, 270 = ouest.",
+        "de": "Richtung, in die die Module zeigen, ab Norden: 90 = Osten, 180 = Süden, 270 = Westen.",
+        "es": "Dirección hacia la que miran los paneles, desde el norte: 90 = este, 180 = sur, 270 = oeste."
+      },
+      "required": false,
+      "default": 180,
+      "min": 0,
+      "max": 360
+    },
+    {
+      "key": "house_2",
+      "type": "select",
+      "source": "houses",
+      "label": {
+        "en": "House",
+        "fr": "Maison",
+        "de": "Haus",
+        "es": "Casa"
+      },
+      "description": {
+        "en": "Where the panels are. Empty: the first house with a location.",
+        "fr": "Où sont les panneaux. Vide : la première maison qui a une position.",
+        "de": "Wo die Module sind. Leer: das erste Haus mit Standort.",
+        "es": "Dónde están los paneles. Vacío: la primera casa con ubicación."
+      },
+      "required": false
+    },
+    {
+      "key": "installation_3",
+      "type": "section",
+      "label": {
+        "en": "Installation 3",
+        "fr": "Installation 3",
+        "de": "Anlage 3",
+        "es": "Instalación 3"
+      },
+      "description": {
+        "en": "Leave the peak power empty to switch this installation off.",
+        "fr": "Laissez la puissance crête vide pour désactiver cette installation.",
+        "de": "Lass die Spitzenleistung leer, um diese Anlage abzuschalten.",
+        "es": "Deje la potencia pico vacía para desactivar esta instalación."
+      }
+    },
+    {
+      "key": "capacity_3",
+      "type": "string",
+      "label": {
+        "en": "Peak power (kWp)",
+        "fr": "Puissance crête (kWc)",
+        "de": "Spitzenleistung (kWp)",
+        "es": "Potencia pico (kWp)"
+      },
+      "description": {
+        "en": "Of the panels, in kWp: 3.5 or 3,5.",
+        "fr": "Des panneaux, en kWc : 3,5 ou 3.5.",
+        "de": "Der Module, in kWp: 3,5 oder 3.5.",
+        "es": "De los paneles, en kWp: 3,5 o 3.5."
+      },
+      "placeholder": {
+        "en": "3.5",
+        "fr": "3,5",
+        "de": "3,5",
+        "es": "3,5"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "tilt_3",
+      "type": "number",
+      "label": {
+        "en": "Tilt (°)",
+        "fr": "Inclinaison (°)",
+        "de": "Neigung (°)",
+        "es": "Inclinación (°)"
+      },
+      "description": {
+        "en": "0 = flat, 90 = vertical.",
+        "fr": "0 = à plat, 90 = vertical.",
+        "de": "0 = flach, 90 = senkrecht.",
+        "es": "0 = plano, 90 = vertical."
+      },
+      "required": false,
+      "default": 35,
+      "min": 0,
+      "max": 90
+    },
+    {
+      "key": "orientation_3",
+      "type": "number",
+      "label": {
+        "en": "Orientation (°)",
+        "fr": "Orientation (°)",
+        "de": "Ausrichtung (°)",
+        "es": "Orientación (°)"
+      },
+      "description": {
+        "en": "Direction the panels face, from north: 90 = east, 180 = south, 270 = west.",
+        "fr": "Direction vers laquelle les panneaux sont tournés, depuis le nord : 90 = est, 180 = sud, 270 = ouest.",
+        "de": "Richtung, in die die Module zeigen, ab Norden: 90 = Osten, 180 = Süden, 270 = Westen.",
+        "es": "Dirección hacia la que miran los paneles, desde el norte: 90 = este, 180 = sur, 270 = oeste."
+      },
+      "required": false,
+      "default": 180,
+      "min": 0,
+      "max": 360
+    },
+    {
+      "key": "house_3",
+      "type": "select",
+      "source": "houses",
+      "label": {
+        "en": "House",
+        "fr": "Maison",
+        "de": "Haus",
+        "es": "Casa"
+      },
+      "description": {
+        "en": "Where the panels are. Empty: the first house with a location.",
+        "fr": "Où sont les panneaux. Vide : la première maison qui a une position.",
+        "de": "Wo die Module sind. Leer: das erste Haus mit Standort.",
+        "es": "Dónde están los paneles. Vacío: la primera casa con ubicación."
+      },
+      "required": false
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the feature names",
+        "fr": "Langue des noms de fonctionnalités",
+        "de": "Sprache der Funktionsnamen",
+        "es": "Idioma de los nombres de las funciones"
+      },
+      "description": {
+        "en": "Used when a device is added to Gladys: the names do not change afterwards.",
+        "fr": "Utilisée quand un appareil est ajouté à Gladys : les noms ne changent plus ensuite.",
+        "de": "Wird beim Hinzufügen eines Geräts zu Gladys verwendet: Die Namen ändern sich danach nicht mehr.",
+        "es": "Se usa cuando un dispositivo se añade a Gladys: los nombres ya no cambian después."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "refresh",
+      "label": {
+        "en": "Read the forecast now",
+        "fr": "Lire la prévision maintenant",
+        "de": "Prognose jetzt lesen",
+        "es": "Leer la previsión ahora"
+      },
+      "description": {
+        "en": "Reads the forecast of every installation now and shows today's and tomorrow's energy.",
+        "fr": "Lit maintenant la prévision de chaque installation et affiche l'énergie d'aujourd'hui et de demain.",
+        "de": "Liest jetzt die Prognose jeder Anlage und zeigt die Energie von heute und morgen.",
+        "es": "Lee ahora la previsión de cada instalación y muestra la energía de hoy y de mañana."
+      },
+      "timeout_seconds": 120
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "production_above_started",
+      "label": {
+        "en": "Forecast solar production goes above a threshold",
+        "fr": "La production solaire prévue passe au-dessus d'un seuil",
+        "de": "Die prognostizierte Solarproduktion übersteigt eine Schwelle",
+        "es": "La producción solar prevista supera un umbral"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "All installations together: start of a run above the threshold that lasts at least the chosen time; once per run.",
+        "fr": "Toutes installations confondues : début d'une période au-dessus du seuil qui dure au moins le temps choisi ; une fois par période.",
+        "de": "Alle Anlagen zusammen: Beginn einer Phase über der Schwelle, die mindestens die gewählte Zeit dauert; einmal pro Phase.",
+        "es": "Todas las instalaciones juntas: inicio de un periodo por encima del umbral que dura al menos el tiempo elegido; una vez por periodo."
       },
       "fields": [
         {
-          "key": "device",
+          "key": "threshold",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Threshold",
+            "fr": "Seuil",
+            "de": "Schwelle",
+            "es": "Umbral"
+          },
+          "required": true,
+          "default": "1000",
+          "options": [
+            {
+              "value": "250",
+              "label": {
+                "en": "250 W",
+                "fr": "250 W",
+                "de": "250 W",
+                "es": "250 W"
+              }
+            },
+            {
+              "value": "500",
+              "label": {
+                "en": "500 W",
+                "fr": "500 W",
+                "de": "500 W",
+                "es": "500 W"
+              }
+            },
+            {
+              "value": "750",
+              "label": {
+                "en": "750 W",
+                "fr": "750 W",
+                "de": "750 W",
+                "es": "750 W"
+              }
+            },
+            {
+              "value": "1000",
+              "label": {
+                "en": "1 kW",
+                "fr": "1 kW",
+                "de": "1 kW",
+                "es": "1 kW"
+              }
+            },
+            {
+              "value": "1500",
+              "label": {
+                "en": "1.5 kW",
+                "fr": "1,5 kW",
+                "de": "1,5 kW",
+                "es": "1,5 kW"
+              }
+            },
+            {
+              "value": "2000",
+              "label": {
+                "en": "2 kW",
+                "fr": "2 kW",
+                "de": "2 kW",
+                "es": "2 kW"
+              }
+            },
+            {
+              "value": "3000",
+              "label": {
+                "en": "3 kW",
+                "fr": "3 kW",
+                "de": "3 kW",
+                "es": "3 kW"
+              }
+            },
+            {
+              "value": "5000",
+              "label": {
+                "en": "5 kW",
+                "fr": "5 kW",
+                "de": "5 kW",
+                "es": "5 kW"
+              }
+            }
+          ]
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "duration",
+          "type": "select",
+          "label": {
+            "en": "For at least",
+            "fr": "Pendant au moins",
+            "de": "Für mindestens",
+            "es": "Durante al menos"
+          },
+          "required": true,
+          "default": "60",
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "15",
+              "label": {
+                "en": "15 minutes",
+                "fr": "15 minutes",
+                "de": "15 Minuten",
+                "es": "15 minutos"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "30 minutes",
+                "fr": "30 minutes",
+                "de": "30 Minuten",
+                "es": "30 minutos"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "en": "1 hour",
+                "fr": "1 heure",
+                "de": "1 Stunde",
+                "es": "1 hora"
+              }
+            },
+            {
+              "value": "120",
+              "label": {
+                "en": "2 hours",
+                "fr": "2 heures",
+                "de": "2 Stunden",
+                "es": "2 horas"
+              }
+            },
+            {
+              "value": "180",
+              "label": {
+                "en": "3 hours",
+                "fr": "3 heures",
+                "de": "3 Stunden",
+                "es": "3 horas"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "power",
+          "type": "number",
+          "label": {
+            "en": "Forecast power now (W)",
+            "fr": "Puissance prévue maintenant (W)",
+            "de": "Prognoseleistung jetzt (W)",
+            "es": "Potencia prevista ahora (W)"
+          }
+        },
+        {
+          "key": "end_time",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "End (HH:MM)",
+            "fr": "Fin (HH:MM)",
+            "de": "Ende (HH:MM)",
+            "es": "Fin (HH:MM)"
+          }
+        },
+        {
+          "key": "minutes",
+          "type": "number",
+          "label": {
+            "en": "Minutes above the threshold",
+            "fr": "Minutes au-dessus du seuil",
+            "de": "Minuten über der Schwelle",
+            "es": "Minutos por encima del umbral"
+          }
+        },
+        {
+          "key": "energy",
+          "type": "number",
+          "label": {
+            "en": "Energy of the run (kWh)",
+            "fr": "Énergie de la période (kWh)",
+            "de": "Energie der Phase (kWh)",
+            "es": "Energía del periodo (kWh)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "find_sunniest_window",
+      "label": {
+        "en": "Find the sunniest forecast hours",
+        "fr": "Trouver les heures prévues les plus ensoleillées",
+        "de": "Die sonnigsten prognostizierten Stunden finden",
+        "es": "Buscar las horas previstas más soleadas"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "The run of the chosen length, from now within the chosen time, when the panels are forecast to produce the most.",
+        "fr": "La plage de la durée choisie, à partir de maintenant et dans le délai choisi, où les panneaux doivent produire le plus.",
+        "de": "Der Block der gewählten Dauer, ab jetzt innerhalb der gewählten Zeit, in dem die Module am meisten produzieren sollen.",
+        "es": "El tramo de la duración elegida, desde ahora y dentro del plazo elegido, en el que los paneles deberían producir más."
+      },
+      "timeout_seconds": 90,
       "fields": [
         {
-          "key": "device",
+          "key": "hours",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "Duration",
+            "fr": "Durée",
+            "de": "Dauer",
+            "es": "Duración"
+          },
+          "required": true,
+          "default": "2",
+          "options": [
+            {
+              "value": "0.5",
+              "label": {
+                "en": "30 minutes",
+                "fr": "30 minutes",
+                "de": "30 Minuten",
+                "es": "30 minutos"
+              }
+            },
+            {
+              "value": "1",
+              "label": {
+                "en": "1 hour",
+                "fr": "1 heure",
+                "de": "1 Stunde",
+                "es": "1 hora"
+              }
+            },
+            {
+              "value": "1.5",
+              "label": {
+                "en": "1.5 hours",
+                "fr": "1,5 heure",
+                "de": "1,5 Stunden",
+                "es": "1,5 horas"
+              }
+            },
+            {
+              "value": "2",
+              "label": {
+                "en": "2 hours",
+                "fr": "2 heures",
+                "de": "2 Stunden",
+                "es": "2 horas"
+              }
+            },
+            {
+              "value": "3",
+              "label": {
+                "en": "3 hours",
+                "fr": "3 heures",
+                "de": "3 Stunden",
+                "es": "3 horas"
+              }
+            },
+            {
+              "value": "4",
+              "label": {
+                "en": "4 hours",
+                "fr": "4 heures",
+                "de": "4 Stunden",
+                "es": "4 horas"
+              }
+            },
+            {
+              "value": "6",
+              "label": {
+                "en": "6 hours",
+                "fr": "6 heures",
+                "de": "6 Stunden",
+                "es": "6 horas"
+              }
+            }
+          ]
+        },
+        {
+          "key": "within",
+          "type": "select",
+          "label": {
+            "en": "Within",
+            "fr": "Dans les",
+            "de": "Innerhalb der",
+            "es": "Dentro de las"
+          },
+          "required": true,
+          "default": "12",
+          "options": [
+            {
+              "value": "6",
+              "label": {
+                "en": "Next 6 hours",
+                "fr": "6 prochaines heures",
+                "de": "Nächste 6 Stunden",
+                "es": "Próximas 6 horas"
+              }
+            },
+            {
+              "value": "12",
+              "label": {
+                "en": "Next 12 hours",
+                "fr": "12 prochaines heures",
+                "de": "Nächste 12 Stunden",
+                "es": "Próximas 12 horas"
+              }
+            },
+            {
+              "value": "24",
+              "label": {
+                "en": "Next 24 hours",
+                "fr": "24 prochaines heures",
+                "de": "Nächste 24 Stunden",
+                "es": "Próximas 24 horas"
+              }
+            },
+            {
+              "value": "36",
+              "label": {
+                "en": "Next 36 hours",
+                "fr": "36 prochaines heures",
+                "de": "Nächste 36 Stunden",
+                "es": "Próximas 36 horas"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "starts_now",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Starts now",
+            "fr": "Commence maintenant",
+            "de": "Beginnt jetzt",
+            "es": "Empieza ahora"
+          }
+        },
+        {
+          "key": "start_date",
+          "type": "string",
+          "label": {
+            "en": "Start date (YYYY-MM-DD)",
+            "fr": "Date de début (AAAA-MM-JJ)",
+            "de": "Startdatum (JJJJ-MM-TT)",
+            "es": "Fecha de inicio (AAAA-MM-DD)"
+          }
+        },
+        {
+          "key": "start_time",
+          "type": "string",
+          "label": {
+            "en": "Start (HH:MM)",
+            "fr": "Début (HH:MM)",
+            "de": "Beginn (HH:MM)",
+            "es": "Inicio (HH:MM)"
+          }
+        },
+        {
+          "key": "end_time",
+          "type": "string",
+          "label": {
+            "en": "End (HH:MM)",
+            "fr": "Fin (HH:MM)",
+            "de": "Ende (HH:MM)",
+            "es": "Fin (HH:MM)"
+          }
+        },
+        {
+          "key": "energy",
+          "type": "number",
+          "label": {
+            "en": "Forecast energy (kWh)",
+            "fr": "Énergie prévue (kWh)",
+            "de": "Prognostizierte Energie (kWh)",
+            "es": "Energía prevista (kWh)"
+          }
+        },
+        {
+          "key": "average_power",
+          "type": "number",
+          "label": {
+            "en": "Average power (W)",
+            "fr": "Puissance moyenne (W)",
+            "de": "Mittlere Leistung (W)",
+            "es": "Potencia media (W)"
+          }
+        },
+        {
+          "key": "minutes_to_start",
+          "type": "number",
+          "label": {
+            "en": "Minutes until the start",
+            "fr": "Minutes avant le début",
+            "de": "Minuten bis zum Beginn",
+            "es": "Minutos hasta el inicio"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "forecast",
+      "label": {
+        "en": "Solar forecast",
+        "fr": "Prévision solaire",
+        "de": "Solarprognose",
+        "es": "Previsión solar"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "The forecast production curve of the day, now, today, the rest of today and tomorrow.",
+        "fr": "La courbe de production prévue du jour, maintenant, aujourd'hui, le reste du jour et demain.",
+        "de": "Die prognostizierte Produktionskurve des Tages, jetzt, heute, der Rest des Tages und morgen.",
+        "es": "La curva de producción prevista del día, ahora, hoy, el resto del día y mañana."
+      },
+      "icon": "sun",
+      "settings": [
+        {
+          "key": "days",
+          "type": "select",
+          "label": {
+            "en": "Curve shown",
+            "fr": "Courbe affichée",
+            "de": "Angezeigte Kurve",
+            "es": "Curva mostrada"
+          },
+          "required": false,
+          "default": "1",
+          "options": [
+            {
+              "value": "1",
+              "label": {
+                "en": "Today",
+                "fr": "Aujourd'hui",
+                "de": "Heute",
+                "es": "Hoy"
+              }
+            },
+            {
+              "value": "2",
+              "label": {
+                "en": "Today and tomorrow",
+                "fr": "Aujourd'hui et demain",
+                "de": "Heute und morgen",
+                "es": "Hoy y mañana"
+              }
+            }
+          ]
+        },
+        {
+          "key": "show_tiles",
+          "type": "boolean",
+          "label": {
+            "en": "Show the energy tiles",
+            "fr": "Afficher les tuiles d'énergie",
+            "de": "Energiekacheln anzeigen",
+            "es": "Mostrar los mosaicos de energía"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_status",
+          "type": "boolean",
+          "label": {
+            "en": "Show the peak and the update",
+            "fr": "Afficher le pic et la mise à jour",
+            "de": "Spitze und Aktualisierung anzeigen",
+            "es": "Mostrar el pico y la actualización"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }

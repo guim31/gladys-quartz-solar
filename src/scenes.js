@@ -1,41 +1,65 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene action (manifest `scene_actions`, Gladys 5.1+).
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
+//   find_sunniest_window  the N consecutive hours, from now within the
+//                         chosen time, when all the installations together
+//                         are forecast to produce the most: the scene starts
+//                         the appliance now (`starts_now`) or waits until
+//                         `start_time`.
 //
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// Quarter hours: the window starts on a quarter hour, the current one
+// included (a scene run at 11:05 can start at once in the 11:00 window).
 // -----------------------------------------------------------------------------
 
-import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { SLOT_MS } from './quartz.js';
+import { bestWindow } from './solar.js';
+import { clockTime, localDay } from './time.js';
 
-const logger = createLogger({ name: 'scenes' });
+const HOUR = 60 * 60 * 1000;
 
-export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
-  },
-};
+export const SCENE_ACTION = { SUNNIEST_WINDOW: 'find_sunniest_window' };
+
+/** The values the scene author can pick, as declared in the manifest options. */
+export const ACTION_HOURS = ['0.5', '1', '1.5', '2', '3', '4', '6'];
+export const ACTION_WITHIN = ['6', '12', '24', '36'];
+
+/**
+ * @param {ReturnType<typeof import('./solar.js').summarize>} total
+ * @param {Record<string, unknown>} [fields]
+ * @returns {{ invalid: string } | { stale: true } | { none: true } | { outputs: object }}
+ */
+export function findSunniestWindow(total, fields = {}) {
+  const hours = String(fields.hours ?? '');
+  const within = String(fields.within ?? '');
+  if (!ACTION_HOURS.includes(hours)) {
+    return { invalid: 'hours' };
+  }
+  if (!ACTION_WITHIN.includes(within)) {
+    return { invalid: 'within' };
+  }
+  // A forecast that stops before the horizon (the API down for a day) cannot
+  // say the best window is not after its end.
+  if (total.lastEnd === null || total.lastEnd < total.at + Number(within) * HOUR) {
+    return { stale: true };
+  }
+  const from = Math.floor(total.at / SLOT_MS) * SLOT_MS;
+  const count = Math.round((Number(hours) * HOUR) / SLOT_MS);
+  const window = bestWindow(total.slots, from, total.at + Number(within) * HOUR, count);
+  // No sun at all in the time given (night, or a forecast too short) is a
+  // failure: the scene must not start the appliance on "nothing found".
+  if (window === null || window.kwh <= 0) {
+    return { none: true };
+  }
+  const { timeZone } = total;
+  return {
+    outputs: {
+      starts_now: window.start === from,
+      start_date: localDay(new Date(window.start), timeZone),
+      start_time: clockTime(new Date(window.start), timeZone),
+      end_time: clockTime(new Date(window.end), timeZone),
+      energy: window.kwh,
+      average_power: window.averageW,
+      minutes_to_start: Math.max(0, Math.round((window.start - total.at) / 60000)),
+    },
+  };
+}

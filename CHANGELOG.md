@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
 ### Added
 
 - The solar production forecast of Quartz Solar (Open Climate Fix, open source,
@@ -27,4 +29,5 @@ the notes of the version's GitHub Release.
   restart.
 - English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-quartz-solar/commits/main
+[Unreleased]: https://github.com/guim31/gladys-quartz-solar/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-quartz-solar/releases/tag/v1.0.0
